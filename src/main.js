@@ -58,11 +58,11 @@ const stations = [
   { name: "About", color: 0x60a5fa, geo: new THREE.IcosahedronGeometry(1), pos: [-9, 1.5, -3],
     text: "Hi, I'm Kenneth, a BSIT student at Batangas State University learning to become a full stack developer." },
   { name: "Skills", color: 0x34d399, geo: new THREE.BoxGeometry(1.6, 1.6, 1.6), pos: [-3, 1.5, -9],
-    text: "HTML · CSS · JavaScript · Three.js · Git (add more as you learn)." },
+    text: "HTML · CSS · JavaScript · Three.js · Git · VS Code." },
   { name: "Projects", color: 0xfbbf24, geo: new THREE.TorusGeometry(0.9, 0.35, 16, 40), pos: [4, 1.5, -8],
-    text: "Project 1, Project 2, Project 3 (add your real projects here)." },
+    text: "3D Profile Website (Three.js) · WebShield (CC100 group project) · Communicore Website" },
   { name: "Contact", color: 0xf472b6, geo: new THREE.ConeGeometry(1, 1.8, 6), pos: [9, 1.5, -2],
-    text: "Email: your@email.com · GitHub: your-username" },
+    text: "Email: devkendoit@gmail.com · GitHub: developerkencandoit" },
 ];
 
 const meshes = stations.map((s) => {
