@@ -1,20 +1,95 @@
-@import url("https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Inter:wght@400;500;600&display=swap");
 
 body { margin: 0; overflow: hidden; background: #bfe3ff; font-family: "Patrick Hand", "Comic Sans MS", system-ui, sans-serif; }
 canvas { display: block; }
 
+/* ---------- HUD ---------- */
 #hud { position: fixed; top: 16px; left: 16px; color: #111; pointer-events: none; }
-#hud h2 { margin: 0 0 4px; font-size: 2.2rem; color: #ffd23f; -webkit-text-stroke: 2px #111; paint-order: stroke fill; }
+#hud h2 { margin: 0 0 2px; font-size: 2.2rem; color: #ffd23f; -webkit-text-stroke: 2px #111; paint-order: stroke fill; }
+#hud .tagline { margin: 0 0 8px; font-size: 1.2rem; max-width: min(92vw, 560px); }
 #hud small { font-size: 1.1rem; line-height: 1.4; background: #fff; border: 3px solid #111; border-radius: 12px; padding: 4px 10px; display: inline-block; }
 
-/* comic speech bubble */
-#panel {
-  position: fixed; left: 50%; bottom: 20px; width: min(92%, 560px); box-sizing: border-box;
-  padding: 1rem 1.4rem; color: #111; background: #fff;
-  border: 4px solid #111; border-radius: 24px; box-shadow: 6px 6px 0 #111;
-  transform: translate(-50%, 150%); transition: transform 0.35s cubic-bezier(.3, 1.5, .5, 1);
-  font-size: 1.3rem;
+/* quick menu */
+#menu { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-width: min(92vw, 640px); pointer-events: auto; }
+#menu button {
+  font: inherit; font-size: 1.05rem; color: #111; background: #fff; cursor: pointer;
+  border: 3px solid #111; border-radius: 999px; padding: 1px 12px; box-shadow: 2px 2px 0 #111;
 }
+#menu button:hover, #menu button:focus-visible { background: #ffd23f; outline: none; }
+
+/* ---------- Panel (comic speech bubble) ---------- */
+#panel {
+  position: fixed; left: 50%; bottom: 20px; width: min(94%, 780px); box-sizing: border-box;
+  color: #111; background: #fff;
+  border: 4px solid #111; border-radius: 24px; box-shadow: 6px 6px 0 #111;
+  transform: translate(-50%, calc(100% + 150px)); transition: transform 0.35s cubic-bezier(.3, 1.5, .5, 1);
+  font-family: "Inter", system-ui, sans-serif; font-size: 1rem; line-height: 1.5;
+  --accent: #ffd23f;
+}
+#panel .body { padding: 1rem 1.3rem 1.2rem; max-height: 62vh; overflow-y: auto; border-radius: 20px; }
+/* your character peeks out over the top-right corner of the bubble */
+#panel .pose { position: absolute; right: 24px; bottom: calc(100% - 4px); height: 118px; width: auto; pointer-events: none; }
 #panel.open { transform: translate(-50%, 0); }
-#panel h3 { margin: 0 0 6px; font-size: 1.7rem; }
+#panel h3 {
+  display: inline-block; margin: 0 0 10px; padding: 0 12px; font: 1.8rem "Patrick Hand", "Comic Sans MS", cursive;
+  background: var(--accent); border: 3px solid #111; border-radius: 12px; box-shadow: 2px 2px 0 #111;
+}
 #panel p { margin: 0; }
+#panel p + p { margin-top: 8px; }
+#panel a { color: #111; font-weight: 600; }
+#panel .lead { font-size: 1.05rem; font-weight: 500; }
+
+/* shared */
+#panel h4 { margin: 0 0 4px; font: 1.35rem "Patrick Hand", "Comic Sans MS", cursive; }
+#panel h4.group { margin: 10px 0 6px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.card { border: 3px solid #111; border-radius: 14px; padding: 10px; background: #fff; box-shadow: 3px 3px 0 #111; }
+.card p { font-size: .92rem; color: #333; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.tags span { font-size: .75rem; font-weight: 600; border: 2px solid #111; border-radius: 999px; padding: 0 8px; background: color-mix(in srgb, var(--accent) 45%, #fff); }
+.links { display: flex; gap: 12px; margin-top: 8px; font-size: .9rem; }
+
+/* project screenshot */
+.shot { position: relative; aspect-ratio: 16 / 10; margin-bottom: 8px; border: 3px solid #111; border-radius: 10px; overflow: hidden; background: #fff; }
+.shot .thumb, .shot img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shot img { object-fit: cover; }
+
+/* about */
+.about { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.avatar { height: 190px; width: auto; flex: none; }
+.about > div { flex: 1; min-width: 220px; }
+.facts { margin: 8px 0 0; padding: 0; list-style: none; font-size: .95rem; }
+.facts li { margin-bottom: 3px; }
+.facts b { display: inline-block; min-width: 78px; font-family: "Patrick Hand", cursive; font-size: 1.1rem; font-weight: 400; }
+
+/* skills */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; border: 3px solid #111; border-radius: 999px; padding: 3px 14px 3px 3px; background: #fff; font-weight: 600; box-shadow: 2px 2px 0 #111; }
+.chip b { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid #111; border-radius: 50%; background: var(--accent); font: 1rem "Patrick Hand", cursive; }
+
+/* services */
+.badge { display: inline-grid; place-items: center; min-width: 40px; height: 28px; padding: 0 8px; margin-bottom: 6px; border: 3px solid #111; border-radius: 10px; background: var(--accent); font: 1.1rem "Patrick Hand", cursive; }
+
+/* right now */
+.rows { margin: 0; padding: 0; list-style: none; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 2px dashed #bbb; }
+.row:last-child { border-bottom: 0; }
+.status { font-style: normal; font-size: .78rem; font-weight: 600; border: 2px solid #111; border-radius: 999px; padding: 0 10px; background: var(--accent); white-space: nowrap; }
+
+/* contact */
+.contact-buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.contact-buttons a {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; background: var(--accent); color: #111;
+  text-decoration: none; font-weight: 600; border: 3px solid #111; border-radius: 999px; box-shadow: 3px 3px 0 #111;
+}
+.contact-buttons a:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #111; }
+
+/* how it works (services) */
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px; }
+.steps li { display: flex; align-items: center; gap: 8px; flex: 1 1 180px; }
+.steps b { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border: 2px solid #111; border-radius: 50%; background: var(--accent); font: 1.1rem "Patrick Hand", cursive; }
+.note { margin-top: 10px; font-size: .9rem; color: #444; }
+
+/* quick menu: main call to action */
+#menu .cta { background: #ffd23f; font-weight: bold; }
+#menu .cta:hover, #menu .cta:focus-visible { background: #ffb703; }

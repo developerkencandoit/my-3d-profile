@@ -1,6 +1,9 @@
 import "./style.css";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { sections } from "./sections.js";
+import { createProp, animateProp } from "./props.js";
+import { createWalker } from "./walker.js";
 
 // ---------- Scene, camera, renderer ----------
 const SKY = 0xbfe3ff;
@@ -103,31 +106,20 @@ function makeLabel(text) {
   return sprite;
 }
 
-// ---------- Your sections (EDIT THE TEXT HERE) ----------
-const stations = [
-  { name: "About", color: 0xffd23f, geo: new THREE.SphereGeometry(1, 20, 16), pos: [-9, 1.5, -3],
-    text: "Hi, I'm Kenneth, a BSIT student at Batangas State University learning to become a full stack developer." },
-  { name: "Skills", color: 0x4dabf7, geo: new THREE.BoxGeometry(1.6, 1.6, 1.6), pos: [-3, 1.5, -9],
-    text: "HTML · CSS · JavaScript · Three.js · Git · VS Code." },
-  { name: "Projects", color: 0xff6b6b, geo: new THREE.TorusGeometry(0.9, 0.4, 16, 40), pos: [4, 1.5, -8],
-    text: "3D Profile Website (Three.js) · WebShield (CC100 group project) · Communicore Website" },
-  { name: "Contact", color: 0x69db7c, geo: new THREE.ConeGeometry(1, 1.8, 6), pos: [9, 1.5, -2],
-    text: "Email: devkendoit@gmail.com · GitHub: developerkencandoit" },
-];
+// ---------- Your sections (edit the text in src/sections.js) ----------
+const stations = sections.map((s) => {
+  const prop = createProp(s.prop, s.color, { part, toon });
+  prop.position.set(...s.position);
+  scene.add(prop);
 
-const meshes = stations.map((s) => {
-  const mesh = part(s.geo, s.color, 1.1);
-  mesh.position.set(...s.pos);
-  scene.add(mesh);
-
-  const label = makeLabel(s.name);
-  label.position.set(s.pos[0], s.pos[1] + 2.2, s.pos[2]);
+  const label = makeLabel(s.label ?? s.title);
+  label.position.set(s.position[0], 3.4, s.position[2]);
   scene.add(label);
 
   // flat colored pad with a thick black rim
   const pad = new THREE.Mesh(new THREE.CircleGeometry(2.1, 48), toon(s.color));
   pad.rotation.x = -Math.PI / 2;
-  pad.position.set(s.pos[0], 0.02, s.pos[2]);
+  pad.position.set(s.position[0], 0.02, s.position[2]);
   scene.add(pad);
 
   const padRim = new THREE.Mesh(
@@ -135,10 +127,10 @@ const meshes = stations.map((s) => {
     new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.DoubleSide })
   );
   padRim.rotation.x = -Math.PI / 2;
-  padRim.position.set(s.pos[0], 0.03, s.pos[2]);
+  padRim.position.set(s.position[0], 0.03, s.position[2]);
   scene.add(padRim);
 
-  return mesh;
+  return { ...s, prop };
 });
 
 // ---------- Grass tufts ----------
@@ -147,50 +139,29 @@ for (let i = 0; i < 70; i++) {
   const dist = Math.sqrt(Math.random()) * 18.5;
   const x = Math.cos(angle) * dist;
   const z = Math.sin(angle) * dist;
-  if (stations.some((s) => Math.hypot(s.pos[0] - x, s.pos[2] - z) < 3.2)) continue; // keep pads clear
+  if (stations.some((s) => Math.hypot(s.position[0] - x, s.position[2] - z) < 3.2)) continue; // keep pads clear
   const tuft = part(new THREE.ConeGeometry(0.14, 0.55, 5), 0x4caf50, 1.25);
   tuft.position.set(x, 0.27, z);
   scene.add(tuft);
 }
 
-// ---------- Player: a cartoon pup (original design) ----------
+// ---------- Player: your own character (a cut-out that always faces the camera) ----------
 const player = new THREE.Group();
-const rig = new THREE.Group(); // this part bobs while walking
+const rig = new THREE.Group(); // this part hops while walking
 player.add(rig);
 
-const body = part(new THREE.CapsuleGeometry(0.45, 0.5, 6, 16), 0xffffff);
-body.position.y = 0.85;
+// soft round shadow on the ground
+const shadow = new THREE.Mesh(
+  new THREE.CircleGeometry(0.75, 24),
+  new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 })
+);
+shadow.rotation.x = -Math.PI / 2;
+shadow.position.y = 0.04;
+player.add(shadow);
 
-const head = part(new THREE.SphereGeometry(0.55, 20, 16), 0xffffff);
-head.position.set(0, 1.65, 0.1);
-
-const snout = part(new THREE.SphereGeometry(0.25, 16, 12), 0xffffff);
-snout.position.set(0, 1.5, 0.55);
-
-const nose = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), toon(0x111111));
-nose.position.set(0, 1.58, 0.78);
-
-const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), toon(0x111111));
-eyeL.position.set(-0.2, 1.8, 0.55);
-const eyeR = eyeL.clone();
-eyeR.position.x = 0.2;
-
-const earL = part(new THREE.CapsuleGeometry(0.17, 0.5, 6, 12), 0x222222, 1.12);
-earL.position.set(-0.52, 1.6, 0.05);
-earL.rotation.z = 0.35;
-const earR = part(new THREE.CapsuleGeometry(0.17, 0.5, 6, 12), 0x222222, 1.12);
-earR.position.set(0.52, 1.6, 0.05);
-earR.rotation.z = -0.35;
-
-const tail = part(new THREE.SphereGeometry(0.16, 12, 10), 0xffffff);
-tail.position.set(0, 1.0, -0.55);
-
-const legL = part(new THREE.SphereGeometry(0.2, 12, 10), 0xffffff);
-legL.position.set(-0.22, 0.22, 0.05);
-const legR = part(new THREE.SphereGeometry(0.2, 12, 10), 0xffffff);
-legR.position.set(0.22, 0.22, 0.05);
-
-rig.add(body, head, snout, nose, eyeL, eyeR, earL, earR, tail, legL, legR);
+// the character walks! (see walker.js)
+const walker = createWalker("/character/kenneth.png", 2.5);
+rig.add(walker.group);
 scene.add(player);
 
 // ---------- Controls (drag to look, scroll to zoom) ----------
@@ -214,15 +185,35 @@ function showStation(s) {
   if (s === currentStation) return;
   currentStation = s;
   if (s) {
-    panel.innerHTML = `<h3>${s.name}</h3><p>${s.text}</p>`;
-    panel.style.background = "#" + s.color.toString(16).padStart(6, "0") + "33";
-    panel.style.backgroundColor = "#fff";
-    panel.style.borderColor = "#111";
+    panel.innerHTML =
+      (s.pose ? `<img class="pose" src="${s.pose}" alt="" />` : "") +
+      `<div class="body"><h3>${s.title}</h3>${s.html}</div>`;
+    panel.style.setProperty("--accent", "#" + s.color.toString(16).padStart(6, "0"));
     panel.classList.add("open");
   } else {
     panel.classList.remove("open");
   }
 }
+
+// ---------- Quick menu (jump to a section) ----------
+function goTo(s) {
+  const before = player.position.clone();
+  player.position.set(s.position[0], 0, s.position[2] + 2);
+  camera.position.add(player.position.clone().sub(before)); // camera follows the character
+  controls.target.set(player.position.x, 1, player.position.z);
+}
+
+const menu = document.createElement("nav");
+menu.id = "menu";
+const cta = document.createElement("button");
+cta.className = "cta";
+cta.textContent = "Start a project";
+cta.addEventListener("click", () => {
+  goTo(stations.find((s) => s.id === "contact"));
+  cta.blur(); // keep WASD working after a click
+});
+menu.appendChild(cta);
+document.getElementById("hud").appendChild(menu);
 
 // ---------- Game loop ----------
 const clock = new THREE.Clock();
@@ -253,36 +244,16 @@ renderer.setAnimationLoop(() => {
   if (walking) {
     move.normalize().multiplyScalar(speed * dt);
     player.position.add(move);
-    player.rotation.y = Math.atan2(move.x, move.z);
     if (player.position.length() > 19) player.position.setLength(19);
   }
 
-  // pup animation: hop while walking, wag tail, swing legs, flap ears
-  if (walking) {
-    rig.position.y = Math.abs(Math.sin(t * 12)) * 0.15;
-    legL.position.z = 0.05 + Math.sin(t * 12) * 0.18;
-    legR.position.z = 0.05 - Math.sin(t * 12) * 0.18;
-    earL.rotation.z = 0.35 + Math.sin(t * 12) * 0.15;
-    earR.rotation.z = -0.35 - Math.sin(t * 12) * 0.15;
-  } else {
-    rig.position.y *= 0.8;
-    legL.position.z = 0.05;
-    legR.position.z = 0.05;
-    earL.rotation.z = 0.35;
-    earR.rotation.z = -0.35;
-  }
-  tail.position.x = Math.sin(t * 14) * 0.18;
+  // character walk animation (legs swing, body bounces, turns toward your direction)
+  walker.update(t, dt, walking, walking ? move.dot(right) : 0, camera, player);
 
   // camera follows the player
   const delta = player.position.clone().sub(before);
   camera.position.add(delta);
   controls.target.set(player.position.x, 1, player.position.z);
-
-  // stations spin and float
-  meshes.forEach((m, i) => {
-    m.rotation.y += 0.012;
-    m.position.y = 1.5 + Math.sin(t * 1.5 + i) * 0.25;
-  });
 
   // clouds drift
   clouds.forEach((c, i) => {
@@ -290,11 +261,13 @@ renderer.setAnimationLoop(() => {
     c.position.y += Math.sin(t * 0.5 + i) * 0.002;
   });
 
-  // open the panel when close to a station
+  // shapes sway and hop when you are close, and the panel opens
   let near = null;
-  meshes.forEach((m, i) => {
-    const d = Math.hypot(m.position.x - player.position.x, m.position.z - player.position.z);
-    if (d < 2.4) near = stations[i];
+  stations.forEach((s, i) => {
+    const d = Math.hypot(s.prop.position.x - player.position.x, s.prop.position.z - player.position.z);
+    const isNear = d < 2.4;
+    animateProp(s.prop, t, isNear, i);
+    if (isNear) near = s;
   });
   showStation(near);
 
