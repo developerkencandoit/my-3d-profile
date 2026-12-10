@@ -16,7 +16,8 @@ camera.position.set(0, 6, 12);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const isTouch = matchMedia("(pointer: coarse)").matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2)); // lighter on phones
 document.body.appendChild(renderer.domElement);
 
 // ---------- Lights ----------
@@ -178,6 +179,66 @@ const keys = {};
 addEventListener("keydown", (e) => (keys[e.key.toLowerCase()] = true));
 addEventListener("keyup", (e) => (keys[e.key.toLowerCase()] = false));
 
+// ---------- Touch joystick (phones and tablets) ----------
+const joy = { x: 0, y: 0, active: false };
+if (isTouch) {
+  document.body.classList.add("touch");
+  const hint = document.querySelector("#hud small");
+  if (hint) hint.innerHTML = "Stick to walk · drag to look · pinch to zoom<br>Step onto a colored ring, or tap a shape";
+
+  const base = document.createElement("div");
+  base.id = "stick";
+  base.setAttribute("aria-label", "Walking joystick");
+  const knob = document.createElement("div");
+  knob.id = "knob";
+  base.appendChild(knob);
+  document.body.appendChild(base);
+
+  const RADIUS = 46; // how far the knob can move
+  let pointerId = null;
+
+  function setStick(e) {
+    const r = base.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2);
+    let dy = e.clientY - (r.top + r.height / 2);
+    const len = Math.hypot(dx, dy);
+    if (len > RADIUS) {
+      dx = (dx / len) * RADIUS;
+      dy = (dy / len) * RADIUS;
+    }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    const strength = Math.hypot(dx, dy) / RADIUS;
+    if (strength < 0.15) {
+      joy.x = 0;
+      joy.y = 0; // small dead zone so it does not drift
+    } else {
+      joy.x = dx / RADIUS;
+      joy.y = dy / RADIUS;
+    }
+    joy.active = joy.x !== 0 || joy.y !== 0;
+  }
+
+  base.addEventListener("pointerdown", (e) => {
+    pointerId = e.pointerId;
+    base.setPointerCapture(pointerId);
+    setStick(e);
+    e.preventDefault();
+  });
+  base.addEventListener("pointermove", (e) => {
+    if (e.pointerId === pointerId) setStick(e);
+  });
+  const releaseStick = (e) => {
+    if (e.pointerId !== pointerId) return;
+    pointerId = null;
+    knob.style.transform = "";
+    joy.x = 0;
+    joy.y = 0;
+    joy.active = false;
+  };
+  base.addEventListener("pointerup", releaseStick);
+  base.addEventListener("pointercancel", releaseStick);
+}
+
 // ---------- Info panel (speech bubble) ----------
 const panel = document.getElementById("panel");
 let currentStation = null;
@@ -215,6 +276,30 @@ cta.addEventListener("click", () => {
 menu.appendChild(cta);
 document.getElementById("hud").appendChild(menu);
 
+// ---------- Tap (or click) a shape to walk to it ----------
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let tapStart = null;
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  tapStart = { x: e.clientX, y: e.clientY, time: performance.now() };
+});
+renderer.domElement.addEventListener("pointerup", (e) => {
+  if (!tapStart) return;
+  const moved = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y);
+  const quick = performance.now() - tapStart.time < 350;
+  tapStart = null;
+  if (moved > 8 || !quick) return; // it was a drag to look around, not a tap
+  pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(stations.map((s) => s.prop), true);
+  if (!hits.length) return;
+  const tapped = stations.find((s) => {
+    for (let o = hits[0].object; o; o = o.parent) if (o === s.prop) return true;
+    return false;
+  });
+  if (tapped) goTo(tapped);
+});
+
 // ---------- Game loop ----------
 const clock = new THREE.Clock();
 const speed = 6;
@@ -238,17 +323,22 @@ renderer.setAnimationLoop(() => {
   if (keys["s"] || keys["arrowdown"]) move.sub(forward);
   if (keys["d"] || keys["arrowright"]) move.add(right);
   if (keys["a"] || keys["arrowleft"]) move.sub(right);
+  if (joy.active) {
+    move.addScaledVector(forward, -joy.y); // stick up = walk forward
+    move.addScaledVector(right, joy.x);
+  }
 
   const before = player.position.clone();
   const walking = move.lengthSq() > 0;
   if (walking) {
-    move.normalize().multiplyScalar(speed * dt);
+    const strength = Math.min(1, move.length()); // gentle push = slow walk
+    move.normalize().multiplyScalar(speed * dt * strength);
     player.position.add(move);
     if (player.position.length() > 19) player.position.setLength(19);
   }
 
   // character walk animation (legs swing, body bounces, turns toward your direction)
-  walker.update(t, dt, walking, walking ? move.dot(right) : 0, camera, player);
+  walker.update(t, dt, walking, walking ? move.dot(right) / Math.max(speed * dt, 1e-4) : 0, camera, player);
 
   // camera follows the player
   const delta = player.position.clone().sub(before);

@@ -93,3 +93,35 @@ canvas { display: block; }
 /* quick menu: main call to action */
 #menu .cta { background: #ffd23f; font-weight: bold; }
 #menu .cta:hover, #menu .cta:focus-visible { background: #ffb703; }
+
+/* ---------- Phones and tablets ---------- */
+body { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+#panel .body { touch-action: pan-y; }
+
+/* thumb joystick */
+#stick {
+  position: fixed; left: 22px; bottom: max(26px, env(safe-area-inset-bottom)); z-index: 5;
+  width: 120px; height: 120px; box-sizing: border-box;
+  border: 4px solid #111; border-radius: 50%; background: rgba(255, 255, 255, .65); box-shadow: 3px 3px 0 #111;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+#knob {
+  position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; box-sizing: border-box;
+  border: 4px solid #111; border-radius: 50%; background: #ffd23f; pointer-events: none;
+}
+
+/* portrait phones: the bubble sits above the joystick so they never overlap */
+body.touch #panel { bottom: 170px; transform: translate(-50%, calc(100% + 360px)); }
+body.touch #panel.open { transform: translate(-50%, 0); }
+body.touch #panel .body { max-height: 38vh; }
+body.touch #hud small { font-size: 1rem; }
+
+/* landscape phones: joystick on the left, bubble on the right */
+@media (max-height: 520px) {
+  body.touch #hud small, body.touch #hud .tagline { display: none; }
+  body.touch #stick { width: 104px; height: 104px; }
+  body.touch #panel { left: auto; right: 14px; bottom: 12px; width: min(58vw, 520px); transform: translate(0, calc(100% + 200px)); }
+  body.touch #panel.open { transform: none; }
+  body.touch #panel .body { max-height: 70vh; }
+  body.touch #panel .pose { display: none; }
+}
