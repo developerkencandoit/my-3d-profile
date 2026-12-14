@@ -1,0 +1,5 @@
+# Netlify settings for the static site in the "site" folder.
+# No build step is needed: the folder is published as it is.
+[build]
+  publish = "site"
+  command = "echo Static site, nothing to build"
